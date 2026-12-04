@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard Kopi DES</title>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: satu aliran data mengendalikan semua panel (LCD, LED, kipas, grafik, tabel) lewat satu baris terpilih. */
+:root{
+  --bg:#f3f5f6;--surface:#ffffff;--fg:#14202a;--muted:#5a6b78;--line:#d9e0e5;--accent:#0b6e78;--accent-fg:#fff;
+  --ok:#1c7c4a;--ok-bg:#dff3e7;--warn:#a96100;--warn-bg:#fdebc8;--bad:#b3261e;--bad-bg:#fbdad7;
+  --lcd-bg:#2a6bd1;--lcd-fg:#e9f2ff;--chart-a:#14202a;--chart-p:#0b6e78;
+  --f-head:'Space Grotesk','Segoe UI',system-ui,sans-serif;--f-body:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;--f-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1519;--surface:#161f25;--fg:#e6edf1;--muted:#93a4b0;--line:#27343c;--accent:#4cc3cf;--accent-fg:#06262a;
+  --ok:#5fd18f;--ok-bg:#16382a;--warn:#f2b559;--warn-bg:#3d2d10;--bad:#ff8a80;--bad-bg:#43191a;
+  --lcd-bg:#1f4f9e;--lcd-fg:#dcebff;--chart-a:#e6edf1;--chart-p:#4cc3cf;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1519;--surface:#161f25;--fg:#e6edf1;--muted:#93a4b0;--line:#27343c;--accent:#4cc3cf;--accent-fg:#06262a;
+  --ok:#5fd18f;--ok-bg:#16382a;--warn:#f2b559;--warn-bg:#3d2d10;--bad:#ff8a80;--bad-bg:#43191a;
+  --lcd-bg:#1f4f9e;--lcd-fg:#dcebff;--chart-a:#e6edf1;--chart-p:#4cc3cf;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.45;
+  padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-family:var(--f-head);font-size:22px;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h2{font-family:var(--f-head);font-size:13px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:500}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+.top p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.src{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:7px 12px;border-radius:6px;cursor:pointer}
+button:hover,.btn:hover{border-color:var(--accent)}
+button.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding:4px 10px;border:1px solid var(--line);border-radius:99px}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.pill.live i{background:var(--ok)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px}
+.row1{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+.hero{display:flex;flex-direction:column;gap:6px;justify-content:space-between}
+.hero.AMAN{background:var(--ok-bg);border-color:var(--ok)}
+.hero.WASPADA{background:var(--warn-bg);border-color:var(--warn)}
+.hero.BAHAYA{background:var(--bad-bg);border-color:var(--bad)}
+.st{font-family:var(--f-head);font-size:34px;font-weight:700;letter-spacing:.02em}
+.hero.AMAN .st{color:var(--ok)}.hero.WASPADA .st{color:var(--warn)}.hero.BAHAYA .st{color:var(--bad)}
+.big{display:flex;gap:22px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.big div span{display:block;font-size:12px;color:var(--muted)}
+.big div b{font-family:var(--f-head);font-size:26px;font-weight:500}
+.sub{font-size:12.5px;color:var(--muted)}
+.lcd{background:var(--lcd-bg);color:var(--lcd-fg);font-family:var(--f-mono);font-size:19px;letter-spacing:.08em;padding:14px 16px;border-radius:6px;line-height:1.5;
+  box-shadow:inset 0 0 0 3px rgba(0,0,0,.28);white-space:pre;overflow-x:auto}
+.act{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.a{border:1px solid var(--line);border-radius:6px;padding:9px 10px;display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted)}
+.a b{font-size:14px;color:var(--fg);font-weight:600}
+.leds{display:flex;gap:7px}
+.led{width:16px;height:16px;border-radius:50%;border:1px solid var(--line);background:var(--bg)}
+.led.on.g{background:var(--ok);border-color:var(--ok);box-shadow:0 0 8px var(--ok)}
+.led.on.y{background:var(--warn);border-color:var(--warn);box-shadow:0 0 8px var(--warn)}
+.led.on.r{background:var(--bad);border-color:var(--bad);box-shadow:0 0 8px var(--bad)}
+.chartbox{min-width:0}
+#chart{width:100%;display:block;touch-action:none;cursor:crosshair}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.ctrl{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.ctrl input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}
+.ctrl .pos{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:12.5px}
+th,td{padding:6px 5px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td:nth-child(7),th:nth-child(7),td:nth-child(9),th:nth-child(9){text-align:left}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--bg)}
+tbody tr.sel{background:var(--bg);box-shadow:inset 3px 0 0 var(--accent)}
+.tag{font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:4px}
+.tag.AMAN{background:var(--ok-bg);color:var(--ok)}.tag.WASPADA{background:var(--warn-bg);color:var(--warn)}.tag.BAHAYA{background:var(--bad-bg);color:var(--bad)}
+.dist{display:flex;height:14px;border-radius:4px;overflow:hidden;margin:6px 0 10px}
+.dist span{display:block}
+.kv{display:grid;grid-template-columns:1fr auto;gap:5px 14px;font-size:13px}
+.kv b{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+details{border:1px dashed var(--line);border-radius:8px;padding:10px 14px;background:var(--surface)}
+summary{cursor:pointer;font-weight:500}
+textarea{width:100%;min-height:110px;font-family:var(--f-mono);font-size:12px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px;margin:10px 0}
+.msg{font-size:12.5px;color:var(--muted);min-height:18px}
+.foot{font-size:12.5px;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.hero{transition:background .2s,border-color .2s}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Dashboard Kopi DES</h1>
+      <p>Pemantauan suhu gudang biji kopi dengan prediksi Double Exponential Smoothing (Holt). Semua panel mengikuti satu baris data Serial Monitor.</p>
+    </div>
+    <div class="src">
+      <span class="pill" id="srcPill"><i></i><span id="srcTxt">Data contoh</span></span>
+      <button class="pri" id="btnSerial" type="button">Hubungkan Arduino</button>
+    </div>
+  </div>
+
+  <div class="row1">
+    <section class="card hero" id="hero">
+      <h2>Kondisi saat ini</h2>
+      <div class="st" id="stTxt">AMAN</div>
+      <div class="big">
+        <div><span>Suhu aktual</span><b id="vY">0</b></div>
+        <div><span>Prediksi 6 langkah</span><b id="vF">0</b></div>
+        <div><span>Kelembapan</span><b id="vRH">0</b></div>
+      </div>
+      <div class="sub" id="stNote"></div>
+    </section>
+
+    <section class="card">
+      <h2>Layar LCD 16x2 pada alat</h2>
+      <div class="lcd" id="lcd">T:28.5 P:28.5
+AMAN K:OFF M</div>
+      <div class="act">
+        <div class="a">LED<div class="leds"><span class="led g" id="ledG"></span><span class="led y" id="ledY"></span><span class="led r" id="ledR"></span></div></div>
+        <div class="a">Buzzer<b id="aBz">Diam</b></div>
+        <div class="a">Kipas<b id="aFan">OFF</b></div>
+        <div class="a">Mode<b id="aMode">MANUAL</b></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card chartbox">
+    <h2>Suhu aktual dan prediksi</h2>
+    <svg id="chart" role="img" aria-label="Grafik suhu aktual dan prediksi dengan batas WASPADA 29 derajat dan BAHAYA 31 derajat" tabindex="0"></svg>
+    <div class="legend">
+      <span><i style="border-color:var(--chart-a)"></i>Suhu aktual</span>
+      <span><i style="border-color:var(--chart-p);border-top-style:dashed"></i>Prediksi (6 langkah ke depan)</span>
+      <span><i style="border-color:var(--warn)"></i>Batas WASPADA 29°C</span>
+      <span><i style="border-color:var(--bad)"></i>Batas BAHAYA 31°C</span>
+    </div>
+    <div class="ctrl">
+      <button type="button" id="btnPlay">Putar</button>
+      <input type="range" id="slider" min="0" max="0" value="0" aria-label="Pilih baris data">
+      <span class="pos" id="pos"></span>
+    </div>
+    <p class="sub" style="margin:8px 0 0">Klik atau seret pada grafik, geser penggeser, atau pilih baris tabel. LCD, LED, kipas, dan kartu kondisi ikut berubah. Dua strip di bawah grafik menunjukkan status dan kondisi kipas pada tiap baris.</p>
+  </section>
+
+  <div class="row2">
+    <section class="card">
+      <h2>Log Serial Monitor</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>t</th><th>Suhu</th><th>Level</th><th>Tren</th><th>Prediksi</th><th>RH %</th><th>Status</th><th>Kipas</th><th>Mode</th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table></div>
+    </section>
+    <section class="card">
+      <h2>Ringkasan data</h2>
+      <div class="dist" id="dist"></div>
+      <div class="kv" id="kv"></div>
+      <h2 style="margin-top:16px">Cek hitungan Holt</h2>
+      <div class="kv" id="chk"></div>
+      <p class="sub" style="margin:8px 0 0">Prediksi dihitung ulang di halaman ini dari suhu aktual (α 0,5; β 0,3; H 6) lalu dibandingkan dengan prediksi dari Arduino.</p>
+    </section>
+  </div>
+
+  <details>
+    <summary>Masukkan data sendiri</summary>
+    <p class="sub" style="margin:10px 0 0">Tempel isi Serial Monitor (baris yang diawali # dan baris ERROR diabaikan) atau pilih file teks. Format: t,aktual,level,tren,prediksi,kelembapan,status,kipas,mode</p>
+    <textarea id="paste" aria-label="Data Serial Monitor" placeholder="1,28.50,28.50,0.000,28.50,80.5,AMAN,OFF,MANUAL"></textarea>
+    <div class="src">
+      <button type="button" id="btnPaste" class="pri">Tampilkan data</button>
+      <label class="btn" for="file">Pilih file</label><input type="file" id="file" accept=".txt,.csv,text/plain" hidden>
+      <button type="button" id="btnReset">Kembali ke data contoh</button>
+    </div>
+    <div class="msg" id="msg"></div>
+  </details>
+
+  <p class="foot">Aturan status memakai suhu aktual: AMAN di bawah 29°C, WASPADA 29°C sampai di bawah 31°C, BAHAYA mulai 31°C. Kipas mode AUTO menyala pada WASPADA dan BAHAYA; buzzer berbunyi pada BAHAYA. Data contoh adalah rekaman Serial Monitor dari prototipe.</p>
+</div>
+
+<script>
+const SAMPLE = `1,28.30,28.30,0.000,28.30,81.0,AMAN,OFF,MANUAL
+2,28.40,28.40,0.100,29.00,80.8,AMAN,ON,MANUAL
+3,28.40,28.45,0.085,28.96,80.9,AMAN,OFF,MANUAL
+4,28.40,28.47,0.065,28.86,80.8,AMAN,OFF,MANUAL
+5,28.40,28.47,0.045,28.74,80.8,AMAN,OFF,MANUAL
+6,28.40,28.46,0.028,28.63,80.8,AMAN,OFF,MANUAL
+7,28.50,28.49,0.031,28.68,80.9,AMAN,OFF,MANUAL
+8,28.40,28.46,0.012,28.54,80.8,AMAN,OFF,MANUAL
+9,28.40,28.44,0.001,28.44,80.8,AMAN,OFF,MANUAL
+10,28.30,28.37,-0.019,28.25,80.7,AMAN,OFF,MANUAL
+11,28.40,28.37,-0.012,28.30,81.1,AMAN,OFF,MANUAL
+12,28.40,28.38,-0.006,28.34,81.4,AMAN,OFF,MANUAL
+13,28.40,28.39,-0.003,28.37,81.3,AMAN,OFF,MANUAL
+14,28.40,28.39,-0.000,28.39,81.3,AMAN,OFF,MANUAL
+15,28.40,28.40,0.001,28.40,81.2,AMAN,OFF,MANUAL
+16,28.40,28.40,0.001,28.41,81.3,AMAN,OFF,MANUAL
+1,28.40,28.40,0.000,28.40,81.2,AMAN,OFF,MANUAL
+2,28.40,28.40,0.000,28.40,81.3,AMAN,OFF,MANUAL
+3,28.40,28.40,0.000,28.40,81.0,AMAN,OFF,MANUAL
+4,28.40,28.40,0.000,28.40,81.1,AMAN,OFF,MANUAL
+5,28.40,28.40,0.000,28.40,81.1,AMAN,OFF,MANUAL
+6,28.30,28.35,-0.015,28.26,81.4,AMAN,OFF,MANUAL
+7,28.40,28.37,-0.005,28.34,81.2,AMAN,OFF,MANUAL
+8,28.40,28.38,0.000,28.38,80.9,AMAN,OFF,MANUAL
+9,28.30,28.34,-0.012,28.27,80.8,AMAN,OFF,MANUAL
+10,28.40,28.36,-0.001,28.36,81.0,AMAN,OFF,MANUAL
+11,28.30,28.33,-0.011,28.27,81.0,AMAN,OFF,MANUAL
+12,28.40,28.36,0.001,28.37,81.2,AMAN,OFF,MANUAL
+13,28.30,28.33,-0.008,28.28,81.4,AMAN,OFF,MANUAL
+14,28.40,28.36,0.004,28.38,81.5,AMAN,OFF,MANUAL
+15,28.40,28.38,0.009,28.44,81.3,AMAN,OFF,MANUAL
+16,28.50,28.45,0.025,28.60,81.2,AMAN,OFF,MANUAL
+17,28.40,28.44,0.014,28.52,81.1,AMAN,OFF,MANUAL
+18,28.40,28.42,0.007,28.47,80.9,AMAN,OFF,MANUAL
+19,28.40,28.42,0.002,28.43,80.8,AMAN,OFF,MANUAL
+20,28.40,28.41,-0.001,28.41,80.8,AMAN,OFF,MANUAL
+21,28.40,28.40,-0.002,28.39,80.8,AMAN,OFF,MANUAL
+22,28.60,28.50,0.028,28.67,80.8,AMAN,OFF,MANUAL
+23,28.50,28.51,0.023,28.66,80.8,AMAN,OFF,MANUAL
+24,28.50,28.52,0.018,28.63,80.6,AMAN,OFF,MANUAL
+25,28.50,28.52,0.012,28.59,80.7,AMAN,OFF,MANUAL
+26,28.50,28.52,0.008,28.56,80.7,AMAN,OFF,MANUAL
+27,28.50,28.51,0.004,28.54,81.0,AMAN,OFF,MANUAL
+28,28.60,28.56,0.017,28.66,81.3,AMAN,OFF,MANUAL
+29,28.50,28.54,0.006,28.57,81.7,AMAN,OFF,MANUAL
+30,28.50,28.52,-0.001,28.52,81.7,AMAN,OFF,MANUAL
+31,28.50,28.51,-0.004,28.49,81.6,AMAN,OFF,MANUAL
+1,28.50,28.50,0.000,28.50,80.5,AMAN,OFF,MANUAL
+2,28.50,28.50,0.000,28.50,80.3,AMAN,OFF,MANUAL
+3,28.50,28.50,0.000,28.50,80.3,AMAN,OFF,MANUAL
+4,28.50,28.50,0.000,28.50,80.3,AMAN,OFF,MANUAL
+5,28.50,28.50,0.000,28.50,80.2,AMAN,OFF,MANUAL
+6,28.50,28.50,0.000,28.50,80.2,AMAN,OFF,MANUAL
+7,28.50,28.50,0.000,28.50,80.3,AMAN,OFF,MANUAL
+8,28.40,28.45,-0.015,28.36,80.5,AMAN,OFF,MANUAL
+9,28.50,28.47,-0.005,28.44,80.7,AMAN,OFF,MANUAL
+10,28.50,28.48,0.000,28.48,80.9,AMAN,OFF,MANUAL
+11,28.50,28.49,0.003,28.51,80.9,AMAN,OFF,MANUAL
+12,28.50,28.50,0.004,28.52,80.8,AMAN,OFF,MANUAL
+13,28.50,28.50,0.004,28.52,80.6,AMAN,OFF,MANUAL
+14,28.50,28.50,0.003,28.52,80.5,AMAN,OFF,MANUAL
+15,28.40,28.45,-0.013,28.38,81.6,AMAN,OFF,MANUAL
+16,28.50,28.47,-0.004,28.45,83.2,AMAN,OFF,MANUAL
+17,28.80,28.63,0.046,28.91,84.2,AMAN,OFF,MANUAL
+18,28.90,28.79,0.079,29.27,84.1,AMAN,OFF,MANUAL
+19,29.10,28.98,0.114,29.67,82.4,WASPADA,OFF,MANUAL
+20,29.10,29.10,0.114,29.79,80.6,WASPADA,OFF,MANUAL
+21,29.30,29.26,0.127,30.02,81.2,WASPADA,OFF,MANUAL
+22,29.40,29.39,0.130,30.17,82.8,WASPADA,OFF,MANUAL
+23,29.70,29.61,0.156,30.55,82.9,WASPADA,OFF,MANUAL
+24,30.00,29.88,0.191,31.03,82.9,WASPADA,OFF,MANUAL
+25,30.30,30.19,0.225,31.54,82.6,WASPADA,OFF,MANUAL
+26,30.60,30.51,0.253,32.03,81.4,WASPADA,OFF,MANUAL
+27,30.90,30.83,0.274,32.48,80.7,WASPADA,OFF,MANUAL
+28,31.50,31.30,0.334,33.30,79.8,BAHAYA,OFF,MANUAL
+29,31.60,31.62,0.328,33.59,78.5,BAHAYA,OFF,MANUAL
+30,32.10,32.02,0.351,34.13,86.1,BAHAYA,OFF,MANUAL
+31,32.50,32.44,0.370,34.66,90.1,BAHAYA,OFF,MANUAL
+32,32.30,32.55,0.294,34.32,89.1,BAHAYA,OFF,MANUAL
+33,32.30,32.57,0.212,33.85,81.7,BAHAYA,OFF,MANUAL
+34,32.20,32.49,0.124,33.24,78.8,BAHAYA,OFF,MANUAL
+35,32.20,32.41,0.062,32.78,76.4,BAHAYA,OFF,MANUAL
+36,32.10,32.29,0.006,32.32,75.2,BAHAYA,OFF,MANUAL
+37,32.00,32.15,-0.038,31.92,74.4,BAHAYA,ON,AUTO
+38,32.00,32.05,-0.054,31.73,73.6,BAHAYA,ON,AUTO
+39,31.80,31.90,-0.084,31.40,74.2,BAHAYA,ON,AUTO
+40,31.80,31.81,-0.086,31.29,82.8,BAHAYA,ON,AUTO
+1,31.60,31.60,0.000,31.60,76.0,BAHAYA,OFF,MANUAL
+2,31.50,31.50,-0.100,30.90,74.5,BAHAYA,OFF,MANUAL
+3,31.50,31.45,-0.085,30.94,73.8,BAHAYA,OFF,MANUAL
+4,31.30,31.33,-0.095,30.76,73.7,BAHAYA,OFF,MANUAL
+5,31.20,31.22,-0.100,30.62,73.7,BAHAYA,OFF,MANUAL
+6,31.00,31.06,-0.118,30.35,73.6,BAHAYA,OFF,MANUAL
+7,31.00,30.97,-0.109,30.31,73.6,BAHAYA,OFF,MANUAL
+8,30.80,30.83,-0.119,30.12,74.0,WASPADA,OFF,MANUAL
+9,30.90,30.81,-0.090,30.26,74.7,WASPADA,OFF,MANUAL
+10,30.90,30.81,-0.063,30.43,74.3,WASPADA,OFF,MANUAL
+11,30.90,30.82,-0.039,30.59,74.1,WASPADA,OFF,MANUAL
+12,30.90,30.84,-0.022,30.71,74.1,WASPADA,OFF,MANUAL
+13,30.70,30.76,-0.040,30.52,74.2,WASPADA,OFF,MANUAL
+14,30.70,30.71,-0.043,30.45,74.4,WASPADA,OFF,MANUAL
+15,30.60,30.63,-0.053,30.32,74.7,WASPADA,OFF,MANUAL
+16,30.50,30.54,-0.065,30.15,74.7,WASPADA,OFF,MANUAL
+17,30.40,30.44,-0.076,29.98,75.1,WASPADA,OFF,MANUAL
+18,30.30,30.33,-0.086,29.82,75.4,WASPADA,OFF,MANUAL
+19,30.20,30.22,-0.092,29.67,75.7,WASPADA,OFF,MANUAL
+20,30.20,30.17,-0.082,29.67,75.9,WASPADA,OFF,MANUAL
+21,30.20,30.14,-0.064,29.76,75.9,WASPADA,OFF,MANUAL
+22,30.10,30.09,-0.061,29.72,75.7,WASPADA,OFF,MANUAL
+23,30.00,30.01,-0.065,29.62,76.0,WASPADA,OFF,MANUAL
+24,29.90,29.92,-0.072,29.49,76.5,WASPADA,OFF,MANUAL
+25,29.80,29.83,-0.080,29.34,76.7,WASPADA,OFF,MANUAL
+26,29.70,29.72,-0.087,29.20,77.0,WASPADA,OFF,MANUAL
+27,29.70,29.67,-0.077,29.20,77.2,WASPADA,OFF,MANUAL
+28,29.70,29.65,-0.061,29.28,77.6,WASPADA,OFF,MANUAL
+29,29.70,29.64,-0.044,29.38,77.3,WASPADA,OFF,MANUAL
+30,29.70,29.65,-0.028,29.48,77.2,WASPADA,OFF,MANUAL
+31,29.70,29.66,-0.017,29.56,77.2,WASPADA,OFF,MANUAL
+32,29.60,29.62,-0.023,29.48,77.2,WASPADA,OFF,MANUAL
+33,29.60,29.60,-0.023,29.46,77.4,WASPADA,OFF,MANUAL
+34,29.50,29.54,-0.034,29.33,77.5,WASPADA,OFF,MANUAL
+35,29.40,29.45,-0.050,29.15,77.6,WASPADA,OFF,MANUAL
+36,29.40,29.40,-0.050,29.10,77.7,WASPADA,OFF,MANUAL
+37,29.30,29.33,-0.058,28.98,78.1,WASPADA,OFF,MANUAL
+38,29.20,29.23,-0.068,28.83,78.3,WASPADA,OFF,MANUAL
+39,29.20,29.18,-0.063,28.81,78.4,WASPADA,OFF,MANUAL
+40,29.10,29.11,-0.066,28.71,78.5,WASPADA,OFF,MANUAL
+41,29.00,29.02,-0.072,28.59,78.5,WASPADA,OFF,MANUAL
+42,29.00,28.97,-0.065,28.59,78.6,WASPADA,OFF,MANUAL
+43,28.90,28.90,-0.066,28.51,78.8,AMAN,OFF,AUTO
+44,28.90,28.87,-0.057,28.53,79.0,AMAN,OFF,AUTO
+45,28.80,28.81,-0.059,28.45,79.1,AMAN,OFF,AUTO
+46,28.70,28.72,-0.066,28.33,79.2,AMAN,OFF,AUTO
+47,28.70,28.68,-0.060,28.32,79.5,AMAN,OFF,AUTO
+48,28.80,28.71,-0.033,28.51,79.7,AMAN,OFF,AUTO
+49,28.80,28.74,-0.014,28.65,79.5,AMAN,OFF,AUTO
+50,28.90,28.81,0.012,28.89,79.3,AMAN,OFF,AUTO
+51,28.70,28.76,-0.006,28.72,79.2,AMAN,OFF,AUTO
+52,28.80,28.78,0.000,28.78,79.3,AMAN,OFF,AUTO
+53,28.80,28.79,0.003,28.81,79.3,AMAN,OFF,AUTO
+54,28.80,28.80,0.005,28.82,80.1,AMAN,OFF,AUTO
+55,28.80,28.80,0.004,28.83,79.9,AMAN,OFF,AUTO
+56,28.80,28.80,0.004,28.82,79.7,AMAN,OFF,AUTO
+57,28.90,28.85,0.018,28.96,80.5,AMAN,OFF,AUTO
+58,29.10,28.99,0.052,29.30,81.1,WASPADA,ON,AUTO
+59,29.20,29.12,0.077,29.58,80.5,WASPADA,ON,AUTO
+60,29.30,29.25,0.092,29.80,79.3,WASPADA,ON,AUTO
+61,29.40,29.37,0.101,29.98,78.7,WASPADA,ON,AUTO
+62,29.40,29.44,0.091,29.98,78.4,WASPADA,ON,AUTO
+63,29.40,29.46,0.072,29.89,78.3,WASPADA,ON,AUTO
+64,29.40,29.47,0.051,29.78,78.1,WASPADA,ON,AUTO
+65,29.40,29.46,0.034,29.66,78.1,WASPADA,ON,AUTO
+66,29.30,29.40,0.005,29.42,78.1,WASPADA,ON,AUTO
+67,29.30,29.35,-0.011,29.29,78.1,WASPADA,ON,AUTO
+68,29.30,29.32,-0.017,29.22,78.5,WASPADA,ON,AUTO
+69,29.40,29.35,-0.002,29.34,80.3,WASPADA,ON,AUTO
+70,29.60,29.47,0.035,29.69,81.4,WASPADA,ON,AUTO
+71,29.90,29.71,0.094,30.27,81.2,WASPADA,ON,AUTO
+72,30.10,29.95,0.139,30.78,80.9,WASPADA,ON,AUTO
+73,30.30,30.19,0.171,31.22,80.5,WASPADA,ON,AUTO
+74,30.60,30.48,0.206,31.72,81.6,WASPADA,ON,AUTO
+75,31.00,30.84,0.253,32.36,81.5,BAHAYA,ON,AUTO
+76,31.20,31.15,0.268,32.76,78.4,BAHAYA,ON,AUTO
+77,31.30,31.36,0.251,32.86,75.6,BAHAYA,ON,AUTO
+78,31.30,31.45,0.204,32.68,74.3,BAHAYA,ON,AUTO
+79,31.40,31.53,0.165,32.52,73.4,BAHAYA,ON,AUTO
+80,31.20,31.45,0.091,32.00,73.2,BAHAYA,ON,AUTO
+81,30.90,31.22,-0.005,31.19,73.5,WASPADA,ON,AUTO
+82,30.70,30.96,-0.082,30.47,74.1,WASPADA,ON,AUTO
+83,30.60,30.74,-0.123,30.00,74.4,WASPADA,ON,AUTO
+84,30.40,30.51,-0.155,29.58,75.0,WASPADA,ON,AUTO
+85,30.20,30.28,-0.178,29.21,75.2,WASPADA,ON,AUTO
+86,30.10,30.10,-0.178,29.03,75.6,WASPADA,ON,AUTO
+87,30.00,29.96,-0.166,28.96,76.1,WASPADA,ON,AUTO
+88,29.80,29.80,-0.165,28.81,76.4,WASPADA,ON,AUTO
+89,29.80,29.72,-0.140,28.88,76.8,WASPADA,ON,AUTO
+90,29.60,29.59,-0.136,28.77,77.0,WASPADA,ON,AUTO
+91,29.50,29.48,-0.129,28.70,77.3,WASPADA,ON,AUTO
+92,29.50,29.42,-0.106,28.79,77.5,WASPADA,ON,AUTO
+93,29.40,29.36,-0.094,28.80,77.9,WASPADA,ON,AUTO
+94,29.30,29.28,-0.088,28.75,78.1,WASPADA,ON,AUTO
+95,29.30,29.25,-0.073,28.81,78.2,WASPADA,ON,AUTO
+96,29.20,29.19,-0.069,28.77,78.5,WASPADA,ON,AUTO
+97,29.10,29.11,-0.071,28.68,78.7,WASPADA,ON,AUTO
+98,29.00,29.02,-0.077,28.56,78.6,WASPADA,ON,AUTO
+99,29.00,28.97,-0.068,28.56,78.9,WASPADA,ON,AUTO
+100,28.90,28.90,-0.069,28.49,79.0,AMAN,OFF,AUTO
+101,28.90,28.87,-0.059,28.51,79.1,AMAN,OFF,AUTO
+102,28.80,28.80,-0.060,28.45,79.2,AMAN,OFF,AUTO
+103,28.80,28.77,-0.051,28.46,79.3,AMAN,OFF,AUTO
+104,28.80,28.76,-0.039,28.52,79.4,AMAN,OFF,AUTO
+105,28.80,28.76,-0.028,28.59,79.4,AMAN,OFF,AUTO
+106,28.70,28.72,-0.033,28.52,79.5,AMAN,OFF,AUTO
+107,28.70,28.69,-0.030,28.51,80.6,AMAN,OFF,AUTO
+108,28.90,28.78,0.006,28.81,81.2,AMAN,OFF,AUTO
+109,29.20,28.99,0.068,29.40,81.0,WASPADA,ON,AUTO
+110,29.40,29.23,0.119,29.94,80.5,WASPADA,ON,AUTO
+111,29.70,29.52,0.171,30.55,80.2,WASPADA,ON,AUTO
+112,29.90,29.80,0.202,31.01,79.2,WASPADA,ON,AUTO
+113,30.10,30.05,0.217,31.35,79.0,WASPADA,ON,AUTO
+114,30.30,30.28,0.222,31.61,79.9,WASPADA,ON,AUTO
+115,30.70,30.60,0.251,32.11,80.1,WASPADA,ON,AUTO
+116,30.90,30.88,0.258,32.43,79.4,WASPADA,ON,AUTO
+117,31.10,31.12,0.253,32.63,78.4,BAHAYA,ON,AUTO
+118,31.30,31.34,0.242,32.79,76.1,BAHAYA,ON,AUTO
+119,31.50,31.54,0.231,32.92,74.3,BAHAYA,ON,AUTO
+120,31.60,31.68,0.205,32.92,73.6,BAHAYA,ON,AUTO
+121,31.50,31.69,0.147,32.58,72.9,BAHAYA,ON,AUTO
+122,31.40,31.62,0.081,32.10,72.5,BAHAYA,ON,AUTO
+123,31.10,31.40,-0.010,31.34,72.6,BAHAYA,ON,AUTO
+124,31.00,31.20,-0.068,30.79,73.1,BAHAYA,ON,AUTO
+125,30.90,31.01,-0.102,30.40,73.5,WASPADA,ON,AUTO
+126,30.70,30.81,-0.134,30.00,74.2,WASPADA,ON,AUTO
+127,30.60,30.64,-0.145,29.77,74.5,WASPADA,ON,AUTO
+128,30.40,30.45,-0.158,29.49,74.7,WASPADA,ON,AUTO
+129,30.10,30.19,-0.187,29.07,75.3,WASPADA,ON,AUTO
+130,30.10,30.05,-0.173,29.02,75.7,WASPADA,ON,AUTO
+131,30.00,29.94,-0.155,29.01,76.1,WASPADA,ON,AUTO
+132,29.80,29.79,-0.153,28.88,76.3,WASPADA,ON,AUTO
+133,29.70,29.67,-0.144,28.81,76.9,WASPADA,ON,AUTO
+134,29.60,29.56,-0.133,28.77,77.1,WASPADA,ON,AUTO
+135,29.50,29.47,-0.122,28.73,77.4,WASPADA,ON,AUTO
+136,29.50,29.42,-0.099,28.83,77.8,WASPADA,ON,AUTO
+137,29.30,29.31,-0.102,28.70,77.8,WASPADA,ON,AUTO
+138,29.30,29.25,-0.089,28.72,78.2,WASPADA,ON,AUTO
+139,29.20,29.18,-0.083,28.68,78.4,WASPADA,ON,AUTO
+140,29.10,29.10,-0.083,28.60,78.6,WASPADA,ON,AUTO
+141,29.00,29.01,-0.086,28.49,78.5,WASPADA,ON,AUTO
+142,29.00,28.96,-0.074,28.52,78.7,WASPADA,ON,AUTO
+143,28.90,28.89,-0.072,28.46,78.9,AMAN,OFF,AUTO
+144,28.90,28.86,-0.060,28.50,78.9,AMAN,OFF,AUTO
+145,28.80,28.80,-0.060,28.44,79.1,AMAN,OFF,AUTO
+146,28.70,28.72,-0.066,28.32,79.3,AMAN,OFF,AUTO
+147,28.70,28.68,-0.059,28.32,79.5,AMAN,OFF,AUTO
+148,28.70,28.66,-0.047,28.38,79.6,AMAN,OFF,AUTO
+149,28.60,28.61,-0.049,28.31,79.7,AMAN,OFF,AUTO
+150,28.50,28.53,-0.057,28.18,80.0,AMAN,OFF,AUTO
+151,28.50,28.49,-0.053,28.17,80.0,AMAN,OFF,AUTO
+152,28.40,28.42,-0.058,28.07,80.0,AMAN,OFF,AUTO
+153,28.40,28.38,-0.052,28.07,80.2,AMAN,OFF,AUTO
+154,28.40,28.36,-0.041,28.12,80.3,AMAN,OFF,AUTO
+155,28.30,28.31,-0.044,28.05,80.4,AMAN,OFF,AUTO
+156,28.40,28.33,-0.024,28.19,80.5,AMAN,OFF,AUTO
+157,28.30,28.30,-0.026,28.15,80.6,AMAN,OFF,AUTO
+158,28.30,28.29,-0.023,28.15,80.7,AMAN,OFF,AUTO
+159,28.30,28.28,-0.018,28.18,80.7,AMAN,OFF,AUTO
+160,28.20,28.23,-0.027,28.07,81.0,AMAN,OFF,AUTO
+161,28.20,28.20,-0.028,28.03,81.5,AMAN,OFF,AUTO
+162,28.10,28.14,-0.039,27.90,81.2,AMAN,OFF,AUTO
+163,28.10,28.10,-0.039,27.86,81.2,AMAN,OFF,AUTO
+164,28.10,28.08,-0.033,27.88,81.2,AMAN,OFF,AUTO
+165,28.10,28.07,-0.025,27.92,81.2,AMAN,OFF,AUTO
+166,28.10,28.07,-0.017,27.97,81.4,AMAN,OFF,AUTO
+167,28.10,28.08,-0.011,28.01,81.6,AMAN,OFF,AUTO
+168,28.00,28.03,-0.021,27.91,81.7,AMAN,OFF,AUTO
+169,28.00,28.01,-0.023,27.87,81.5,AMAN,OFF,AUTO
+170,28.00,27.99,-0.020,27.87,81.7,AMAN,OFF,AUTO
+171,27.90,27.94,-0.031,27.75,81.7,AMAN,OFF,AUTO
+172,28.00,27.95,-0.017,27.85,81.9,AMAN,OFF,AUTO
+173,28.00,27.97,-0.007,27.92,82.1,AMAN,OFF,AUTO
+174,28.00,27.98,-0.001,27.97,82.0,AMAN,OFF,AUTO
+175,28.00,27.99,0.002,28.00,82.1,AMAN,OFF,AUTO
+176,27.80,27.90,-0.027,27.73,82.1,AMAN,OFF,AUTO
+177,27.90,27.88,-0.022,27.75,82.1,AMAN,OFF,AUTO
+178,27.90,27.88,-0.016,27.78,82.2,AMAN,OFF,AUTO
+179,27.90,27.88,-0.011,27.82,82.1,AMAN,OFF,AUTO
+180,27.80,27.84,-0.022,27.70,82.3,AMAN,OFF,AUTO
+181,27.80,27.81,-0.024,27.66,82.2,AMAN,OFF,AUTO
+182,27.90,27.84,-0.006,27.80,82.2,AMAN,OFF,AUTO
+183,27.90,27.87,0.003,27.89,82.3,AMAN,OFF,AUTO
+184,27.80,27.84,-0.007,27.79,82.4,AMAN,OFF,AUTO
+185,27.80,27.81,-0.011,27.75,82.3,AMAN,OFF,AUTO
+186,27.90,27.85,0.003,27.87,82.4,AMAN,OFF,AUTO
+187,27.80,27.83,-0.005,27.80,82.5,AMAN,OFF,AUTO
+188,27.90,27.86,0.007,27.90,82.4,AMAN,OFF,AUTO
+189,27.80,27.83,-0.004,27.81,82.4,AMAN,OFF,AUTO
+190,27.70,27.77,-0.023,27.63,82.5,AMAN,OFF,AUTO
+191,27.80,27.77,-0.014,27.68,82.4,AMAN,OFF,AUTO
+192,27.80,27.78,-0.008,27.73,82.4,AMAN,OFF,AUTO
+193,27.80,27.79,-0.003,27.76,82.6,AMAN,OFF,AUTO
+194,27.80,27.79,-0.001,27.79,82.5,AMAN,OFF,AUTO
+195,27.80,27.80,0.001,27.80,82.6,AMAN,OFF,AUTO
+196,27.80,27.80,0.001,27.81,82.5,AMAN,OFF,AUTO
+197,27.80,27.80,0.001,27.81,82.5,AMAN,OFF,AUTO
+198,27.70,27.75,-0.014,27.67,82.6,AMAN,OFF,AUTO
+199,27.80,27.77,-0.004,27.74,82.5,AMAN,OFF,AUTO
+200,27.70,27.73,-0.014,27.65,82.6,AMAN,OFF,AUTO
+201,27.70,27.71,-0.017,27.61,82.6,AMAN,OFF,AUTO
+202,27.80,27.75,-0.000,27.74,82.6,AMAN,OFF,AUTO
+203,27.70,27.72,-0.007,27.68,82.5,AMAN,OFF,AUTO
+204,27.80,27.76,0.005,27.79,82.7,AMAN,OFF,AUTO
+205,27.80,27.78,0.011,27.85,82.6,AMAN,OFF,AUTO
+206,27.70,27.75,-0.003,27.73,82.6,AMAN,OFF,AUTO
+207,27.70,27.72,-0.009,27.66,82.7,AMAN,OFF,AUTO
+208,27.80,27.76,0.004,27.78,82.6,AMAN,OFF,AUTO
+209,27.70,27.73,-0.005,27.70,82.6,AMAN,OFF,AUTO
+210,27.70,27.71,-0.009,27.66,82.8,AMAN,OFF,AUTO
+211,27.80,27.75,0.006,27.78,82.9,AMAN,OFF,AUTO
+212,27.80,27.78,0.012,27.85,82.8,AMAN,OFF,AUTO
+213,27.90,27.85,0.028,28.02,82.8,AMAN,OFF,AUTO`;
+const TW=29, TB=31, ALPHA=.5, BETA=.3, H=6;
+const $=id=>document.getElementById(id);
+const nf=(n,d=1)=>Number(n).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
+const stat=v=>v>=TB?'BAHAYA':v>=TW?'WASPADA':'AMAN';
+const COL={AMAN:'var(--ok)',WASPADA:'var(--warn)',BAHAYA:'var(--bad)'};
+let rows=[], sel=0, playing=false, timer=null, live=false, errCount=0;
+
+function parseText(txt){
+  const out=[]; let seg=0, prev=0, err=0;
+  txt.split(/\r?\n/).forEach(l=>{
+    l=l.trim(); if(!l) return;
+    if(/^ERROR/i.test(l)){err++;return}
+    const p=l.split(','); if(p.length<9||!/^\d+$/.test(p[0])) return;
+    const st=p[6].trim(); if(!COL[st]) return;
+    const t=+p[0]; if(t<=prev) seg++; prev=t;
+    out.push({t,y:+p[1],L:+p[2],T:+p[3],F:+p[4],rh:+p[5],st,fan:p[7].trim(),mode:p[8].trim(),seg});
+  });
+  return {out,err};
+}
+function setData(txt,label){
+  const {out,err}=parseText(txt);
+  if(!out.length){$('msg').textContent='Tidak ada baris data yang bisa dibaca. Periksa format CSV.';return false}
+  stop(); rows=out; errCount=err; live=false;
+  const k=rows.findIndex(r=>r.st==='BAHAYA'&&r.mode==='AUTO');
+  sel=k>=0?k:rows.length-1;
+  $('srcTxt').textContent=label; $('srcPill').classList.remove('live'); $('msg').textContent=out.length+' baris dibaca.';
+  $('slider').max=rows.length-1; render(); return true;
+}
+function selectRow(i){sel=Math.max(0,Math.min(rows.length-1,i)); render();}
+
+function render(){
+  const r=rows[sel]; if(!r) return;
+  const h=$('hero'); h.className='card hero '+r.st;
+  $('stTxt').textContent=r.st;
+  $('vY').textContent=nf(r.y)+'°C'; $('vF').textContent=nf(r.F)+'°C'; $('vRH').textContent=nf(r.rh)+'%';
+  const arah=r.F>r.y+.05?'naik':r.F<r.y-.05?'turun':'stabil';
+  $('stNote').textContent='Status ditentukan dari suhu aktual. Tren Holt '+nf(r.T,3)+' per langkah, suhu diprediksi '+arah+'.';
+  $('lcd').textContent='T:'+r.y.toFixed(1)+' P:'+r.F.toFixed(1)+'\n'+r.st+' K:'+(r.fan==='ON'?'ON ':'OFF')+(r.mode==='AUTO'?' A':' M');
+  $('ledG').classList.toggle('on',r.st==='AMAN'); $('ledY').classList.toggle('on',r.st==='WASPADA'); $('ledR').classList.toggle('on',r.st==='BAHAYA');
+  $('aBz').textContent=r.st==='BAHAYA'?'Berbunyi':'Diam';
+  $('aFan').textContent=r.fan; $('aMode').textContent=r.mode;
+  $('slider').value=sel; $('pos').textContent='Baris '+(sel+1)+' dari '+rows.length+' · sesi '+(r.seg+1)+', t='+r.t;
+  drawChart(); drawTable(); drawSummary();
+}
+
+function drawChart(){
+  const svg=$('chart'); const W=Math.max(300,svg.parentElement.clientWidth-28), Ht=330;
+  svg.setAttribute('width',W); svg.setAttribute('height',Ht); svg.setAttribute('viewBox','0 0 '+W+' '+Ht);
+  const ml=40,mr=12,mt=10,mb=44, pw=W-ml-mr, ph=Ht-mt-mb;
+  let lo=Infinity,hi=-Infinity; rows.forEach(r=>{lo=Math.min(lo,r.y,r.F);hi=Math.max(hi,r.y,r.F)});
+  lo=Math.min(lo,TW-1); hi=Math.max(hi,TB+1); lo=Math.floor(lo); hi=Math.ceil(hi);
+  const n=rows.length, X=i=>ml+(n<2?0:i/(n-1))*pw, Y=v=>mt+(hi-v)/(hi-lo)*ph;
+  let s='';
+  s+=`<rect x="${ml}" y="${Y(TW)}" width="${pw}" height="${Y(lo)-Y(TW)}" fill="var(--ok)" opacity=".10"/>`;
+  s+=`<rect x="${ml}" y="${Y(TB)}" width="${pw}" height="${Y(TW)-Y(TB)}" fill="var(--warn)" opacity=".12"/>`;
+  s+=`<rect x="${ml}" y="${Y(hi)}" width="${pw}" height="${Y(TB)-Y(hi)}" fill="var(--bad)" opacity=".12"/>`;
+  const step=(hi-lo)>8?2:1;
+  for(let v=lo;v<=hi;v+=step){s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}</text>`}
+  s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(TW)}" y2="${Y(TW)}" stroke="var(--warn)" stroke-width="1.5"/><line x1="${ml}" x2="${W-mr}" y1="${Y(TB)}" y2="${Y(TB)}" stroke="var(--bad)" stroke-width="1.5"/>`;
+  rows.forEach((r,i)=>{if(i>0&&r.seg!==rows[i-1].seg){s+=`<line x1="${X(i)}" x2="${X(i)}" y1="${mt}" y2="${mt+ph}" stroke="var(--muted)" stroke-dasharray="2 4" opacity=".7"/>`}});
+  const path=k=>rows.map((r,i)=>(i&&r.seg===rows[i-1].seg?'L':'M')+X(i).toFixed(1)+' '+Y(r[k]).toFixed(1)).join('');
+  s+=`<path d="${path('F')}" fill="none" stroke="var(--chart-p)" stroke-width="1.5" stroke-dasharray="5 3"/>`;
+  s+=`<path d="${path('y')}" fill="none" stroke="var(--chart-a)" stroke-width="2"/>`;
+  const sy=mt+ph+8, bw=Math.max(1,pw/n);
+  rows.forEach((r,i)=>{s+=`<rect x="${X(i)-bw/2}" y="${sy}" width="${bw+.5}" height="9" fill="${COL[r.st]}"/>`;
+    s+=`<rect x="${X(i)-bw/2}" y="${sy+12}" width="${bw+.5}" height="9" fill="${r.fan==='ON'?'var(--accent)':'var(--line)'}"/>`});
+  s+=`<text x="${ml-6}" y="${sy+8}" text-anchor="end" font-size="10" fill="var(--muted)">Status</text><text x="${ml-6}" y="${sy+20}" text-anchor="end" font-size="10" fill="var(--muted)">Kipas</text>`;
+  s+=`<text x="${ml}" y="${Ht-3}" font-size="11" fill="var(--muted)">urutan pengukuran (garis putus-putus vertikal = sesi baru) · °C</text>`;
+  const cx=X(sel), r=rows[sel];
+  s+=`<line x1="${cx}" x2="${cx}" y1="${mt}" y2="${sy+21}" stroke="var(--fg)" stroke-width="1.2" opacity=".75"/>`;
+  s+=`<circle cx="${cx}" cy="${Y(r.y)}" r="5" fill="${COL[r.st]}" stroke="var(--surface)" stroke-width="2"/><circle cx="${cx}" cy="${Y(r.F)}" r="4" fill="var(--surface)" stroke="var(--chart-p)" stroke-width="2"/>`;
+  svg.innerHTML=s; svg._geo={ml,pw,n};
+}
+function idxFromEvent(e){const g=$('chart')._geo, b=$('chart').getBoundingClientRect(); const x=e.clientX-b.left-g.ml; return Math.round(Math.max(0,Math.min(1,x/g.pw))*(g.n-1));}
+let drag=false;
+$('chart').addEventListener('pointerdown',e=>{drag=true;stop();$('chart').setPointerCapture(e.pointerId);selectRow(idxFromEvent(e))});
+$('chart').addEventListener('pointermove',e=>{if(drag)selectRow(idxFromEvent(e))});
+$('chart').addEventListener('pointerup',()=>{drag=false});
+$('chart').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){stop();selectRow(sel+1);e.preventDefault()}if(e.key==='ArrowLeft'){stop();selectRow(sel-1);e.preventDefault()}});
+
+function drawTable(){
+  const a=Math.max(0,Math.min(sel-4,rows.length-9)), b=Math.min(rows.length,a+9);
+  let h='';
+  for(let i=a;i<b;i++){const r=rows[i];
+    h+=`<tr class="${i===sel?'sel':''}" data-i="${i}"><td>${r.t}</td><td>${nf(r.y,2)}</td><td>${nf(r.L,2)}</td><td>${nf(r.T,3)}</td><td>${nf(r.F,2)}</td><td>${nf(r.rh)}</td><td><span class="tag ${r.st}">${r.st}</span></td><td>${r.fan}</td><td>${r.mode}</td></tr>`}
+  $('tb').innerHTML=h;
+}
+$('tb').addEventListener('click',e=>{const tr=e.target.closest('tr');if(tr){stop();selectRow(+tr.dataset.i)}});
+
+function drawSummary(){
+  const n=rows.length, c={AMAN:0,WASPADA:0,BAHAYA:0}, mn={}, mx={}; let fan=0, ymin=99, ymax=-99;
+  rows.forEach(r=>{c[r.st]++; if(r.fan==='ON')fan++; mn[r.st]=Math.min(mn[r.st]??99,r.y); mx[r.st]=Math.max(mx[r.st]??-99,r.y); ymin=Math.min(ymin,r.y);ymax=Math.max(ymax,r.y)});
+  $('dist').innerHTML=['AMAN','WASPADA','BAHAYA'].map(k=>`<span style="width:${c[k]/n*100}%;background:${COL[k]}" title="${k}"></span>`).join('');
+  const rng=k=>c[k]?nf(mn[k])+'–'+nf(mx[k])+'°C':'-';
+  $('kv').innerHTML=`<span>Jumlah data</span><b>${n}</b>
+    <span>AMAN</span><b>${c.AMAN} data · ${rng('AMAN')}</b>
+    <span>WASPADA</span><b>${c.WASPADA} data · ${rng('WASPADA')}</b>
+    <span>BAHAYA</span><b>${c.BAHAYA} data · ${rng('BAHAYA')}</b>
+    <span>Kipas menyala</span><b>${fan} data</b>
+    <span>Gagal baca sensor</span><b>${errCount}</b>`;
+  // hitung ulang Holt per sesi
+  let L=0,T=0,k=0,sumAbs=0,maxAbs=0,badStat=0,badFan=0,auto=0;
+  rows.forEach((r,i)=>{
+    if(i===0||r.seg!==rows[i-1].seg)k=0;
+    if(k===0){L=r.y;T=0}else if(k===1){const o=L;L=r.y;T=r.y-o}else{const o=L;L=ALPHA*r.y+(1-ALPHA)*(o+T);T=BETA*(L-o)+(1-BETA)*T}
+    const F=L+H*T; const d=Math.abs(F-r.F); sumAbs+=d; maxAbs=Math.max(maxAbs,d); k++;
+    if(stat(r.y)!==r.st)badStat++;
+    if(r.mode==='AUTO'){auto++; if((r.st!=='AMAN')!==(r.fan==='ON'))badFan++}
+  });
+  $('chk').innerHTML=`<span>Selisih prediksi rata-rata</span><b>${nf(sumAbs/n,3)}°C</b>
+    <span>Selisih prediksi terbesar</span><b>${nf(maxAbs,3)}°C</b>
+    <span>Status tidak sesuai batas suhu</span><b>${badStat} dari ${n}</b>
+    <span>Kipas AUTO tidak sesuai status</span><b>${badFan} dari ${auto}</b>`;
+}
+
+function stop(){playing=false;clearInterval(timer);$('btnPlay').textContent='Putar'}
+$('btnPlay').addEventListener('click',()=>{
+  if(playing){stop();return}
+  if(sel>=rows.length-1)sel=0;
+  playing=true;$('btnPlay').textContent='Jeda';
+  timer=setInterval(()=>{if(sel>=rows.length-1){stop();return}selectRow(sel+1)},120);
+});
+$('slider').addEventListener('input',e=>{stop();selectRow(+e.target.value)});
+$('btnPaste').addEventListener('click',()=>{setData($('paste').value,'Data tempel')});
+$('btnReset').addEventListener('click',()=>{$('paste').value='';setData(SAMPLE,'Data contoh')});
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>setData(String(rd.result),'File: '+f.name);rd.readAsText(f)});
+
+// Sambungan langsung ke Arduino lewat Web Serial (Chrome/Edge di komputer)
+$('btnSerial').addEventListener('click',async()=>{
+  if(!('serial' in navigator)){$('msg').textContent='Browser ini belum mendukung koneksi USB langsung. Pakai Chrome atau Edge di komputer, atau tempel data Serial Monitor.';$('msg').closest('details').open=true;return}
+  try{
+    const port=await navigator.serial.requestPort(); await port.open({baudRate:9600});
+    stop(); rows=[]; errCount=0; live=true; $('srcTxt').textContent='Langsung dari Arduino'; $('srcPill').classList.add('live');
+    $('btnSerial').textContent='Terhubung'; $('btnSerial').disabled=true;
+    const dec=new TextDecoderStream(); port.readable.pipeTo(dec.writable); const rd=dec.readable.getReader(); let buf='';
+    while(true){const {value,done}=await rd.read(); if(done)break; buf+=value; let k;
+      while((k=buf.indexOf('\n'))>=0){const line=buf.slice(0,k);buf=buf.slice(k+1);
+        if(/^ERROR/i.test(line.trim())){errCount++;continue}
+        const {out}=parseText(line); if(out.length){const r=out[0]; const last=rows[rows.length-1]; r.seg=last?(r.t<=last.t?last.seg+1:last.seg):0; rows.push(r); $('slider').max=rows.length-1; sel=rows.length-1; render()}}}
+  }catch(err){$('btnSerial').disabled=false;$('btnSerial').textContent='Hubungkan Arduino';$('msg').textContent='Koneksi tidak dibuat: '+(err&&err.message?err.message:err)+'. Jika halaman ini dibuka di dalam aplikasi, buka di Chrome atau Edge lalu coba lagi.';$('msg').closest('details').open=true}
+});
+
+new ResizeObserver(()=>{if(rows.length)drawChart()}).observe(document.body);
+setData(SAMPLE,'Data contoh');
+</script>
+
+</body>
+</html>
